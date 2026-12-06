@@ -3,56 +3,718 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DropGain – loudness prep for DJs</title>
+<title>DropGain: loudness prep for DJs</title>
+<meta name="description" content="DropGain matches tracks by their loudest section, not the whole-file average. Watch the full workflow, try the analyzer in your browser, and download for Windows.">
+<meta property="og:title" content="DropGain: loudness prep for DJs">
+<meta property="og:description" content="Match the loudness of your tracks' drops, not their averages. Watch the demo and try it in your browser.">
+<meta property="og:image" content="media/poster.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1016'/><path d='M6 22h4V12H6zm6 0h4V7h-4zm6 0h4V14h-4zm6 0h2V10h-2z' fill='%2300c2e6'/></svg>">
 <style>
-  :root { --bg:#0d1117; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --accent:#00b4d8; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
-  main { max-width:760px; margin:0 auto; padding:64px 24px; }
-  h1 { font-size:3rem; margin:0; letter-spacing:.02em; }
-  h1 span { color:var(--accent); }
-  .tag { color:var(--muted); font-size:1.15rem; margin:8px 0 32px; }
-  .btn { display:inline-block; background:var(--accent); color:#00151a; font-weight:700; padding:14px 28px; border-radius:8px; text-decoration:none; margin:0 12px 12px 0; }
-  .btn.alt { background:transparent; color:var(--fg); border:1px solid #30363d; font-weight:600; }
-  .card { background:var(--card); border:1px solid #30363d; border-radius:10px; padding:20px 24px; margin-top:32px; }
-  .card h2 { margin-top:0; font-size:1.15rem; }
-  li { margin:6px 0; }
-  code { background:#0d1117; padding:2px 6px; border-radius:4px; }
-  footer { color:var(--muted); font-size:.9rem; margin-top:48px; }
-  a { color:var(--accent); }
+@font-face { font-family: "Orbitron"; src: url("media/fonts/Orbitron-Variable.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
+:root {
+  --bg: #07090d;
+  --bg-2: #0c1117;
+  --panel: rgba(18, 24, 32, .72);
+  --line: rgba(255,255,255,.08);
+  --line-2: rgba(255,255,255,.14);
+  --fg: #e8eef3;
+  --muted: #8794a1;
+  --dim: #5b6773;
+  --accent: #00c2e6;
+  --accent-soft: rgba(0,194,230,.14);
+  --warm: #f0b35a;
+  --good: #5fd39a;
+  --radius: 16px;
+  --max: 1180px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.6 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+a { color: inherit; }
+::selection { background: var(--accent); color: #001318; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 28px; }
+.display { font-family: "Orbitron", "Segoe UI", sans-serif; letter-spacing: .02em; }
+.eyebrow { font: 600 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+.mono { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+/* backdrop */
+.bg-grid { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px; mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%); opacity: .55; }
+.bg-glow { position: absolute; z-index: -1; pointer-events: none; width: 900px; height: 600px; left: 50%; top: -220px; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(0,194,230,.22), transparent); filter: blur(20px); }
+
+/* nav */
+nav { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(14px) saturate(140%); background: rgba(7,9,13,.62); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; height: 64px; gap: 32px; }
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 18px; }
+.logo b { color: var(--accent); }
+.logo svg { width: 26px; height: 26px; }
+nav .links { display: flex; gap: 26px; margin-left: auto; font-size: 14px; }
+nav .links a { color: var(--muted); text-decoration: none; transition: color .2s; }
+nav .links a:hover { color: var(--fg); }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; font-weight: 650; font-size: 15px; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: transform .2s, box-shadow .2s, background .2s; font-family: inherit; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--accent); color: #001318; box-shadow: 0 8px 30px -8px rgba(0,194,230,.6); }
+.btn-primary:hover { box-shadow: 0 12px 40px -8px rgba(0,194,230,.8); }
+.btn-ghost { background: rgba(255,255,255,.04); color: var(--fg); border-color: var(--line-2); }
+.btn-ghost:hover { background: rgba(255,255,255,.08); }
+.btn-sm { padding: 8px 16px; font-size: 13px; }
+
+/* hero */
+.hero { position: relative; padding: 96px 0 40px; text-align: center; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); font-size: 13px; color: var(--muted); }
+.pill span { background: var(--accent-soft); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+h1 { font-size: clamp(40px, 6.4vw, 80px); line-height: 1.02; margin: 26px auto 22px; max-width: 980px; font-weight: 800; letter-spacing: -.02em; }
+h1 .grad { background: linear-gradient(92deg, #fff 10%, var(--accent) 60%, #7fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 680px; margin: 0 auto 34px; }
+.cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.meta-row { margin-top: 22px; font-size: 13px; color: var(--dim); display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.meta-row i { font-style: normal; color: var(--muted); }
+
+/* demo player */
+.player-section { padding: 40px 0 110px; }
+.player { display: grid; grid-template-columns: 1fr 320px; gap: 22px; align-items: start; }
+.window { border-radius: 14px; overflow: hidden; border: 1px solid var(--line-2); background: #0b0f14;
+  box-shadow: 0 50px 120px -40px rgba(0,194,230,.35), 0 30px 60px -30px rgba(0,0,0,.9); position: relative; }
+.window-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #0e131a; font-size: 12px; color: var(--dim); }
+.window-bar .dots { display: flex; gap: 6px; }
+.window-bar .dots i { width: 10px; height: 10px; border-radius: 50%; background: #2a323c; display: block; }
+.window-bar .rec { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.window-bar .rec::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff5d5d; box-shadow: 0 0 8px #ff5d5d; animation: blink 1.6s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+video { display: block; width: 100%; aspect-ratio: 16/10; background: #0b0f14; }
+.progress { height: 3px; background: rgba(255,255,255,.06); position: relative; cursor: pointer; }
+.progress i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.progress b { position: absolute; top: -3px; width: 1px; height: 9px; background: rgba(255,255,255,.35); }
+.chapters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.chapters li { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: border-color .25s, background .25s; background: rgba(255,255,255,.015); position: relative; overflow: hidden; }
+.chapters li:hover { border-color: var(--line-2); }
+.chapters li.active { border-color: rgba(0,194,230,.55); background: var(--accent-soft); }
+.chapters li .n { font: 700 12px/1 "Orbitron", sans-serif; color: var(--accent); margin-right: 8px; }
+.chapters li .t { float: right; font-size: 12px; color: var(--dim); }
+.chapters li strong { font-weight: 600; font-size: 14.5px; }
+.chapters li p { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; max-height: 0; overflow: hidden; transition: max-height .35s; }
+.chapters li.active p { max-height: 80px; }
+.chapters li .bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent); width: 0; }
+.player-note { font-size: 12.5px; color: var(--dim); margin-top: 14px; }
+
+/* sections */
+section { position: relative; }
+.sec { padding: 110px 0; border-top: 1px solid var(--line); }
+.sec-head { max-width: 720px; margin-bottom: 54px; }
+.sec-head h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.1; margin: 16px 0 16px; letter-spacing: -.015em; font-weight: 750; }
+.sec-head p { color: var(--muted); font-size: 18px; margin: 0; }
+
+/* concept */
+.concept { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
+.concept-canvas { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 22px; }
+.concept-canvas canvas { width: 100%; height: 220px; display: block; }
+.legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin-top: 14px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 7px; }
+.compare { display: grid; gap: 14px; }
+.compare div { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: rgba(255,255,255,.015); }
+.compare h4 { margin: 0 0 6px; font-size: 15px; }
+.compare p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.compare .good { border-color: rgba(0,194,230,.4); background: var(--accent-soft); }
+
+/* results */
+.results { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.results-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--line); gap: 16px; flex-wrap: wrap; }
+.results-head .chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 4px 10px; }
+.row { display: grid; grid-template-columns: 180px 1fr 110px; gap: 20px; align-items: center; padding: 16px 22px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .name { font-weight: 600; font-size: 14.5px; }
+.row .name small { display: block; color: var(--dim); font-weight: 400; font-size: 12px; }
+.track { position: relative; height: 30px; }
+.track .axis { position: absolute; inset: 14px 0 auto; height: 2px; background: rgba(255,255,255,.06); border-radius: 2px; }
+.track .band { position: absolute; top: 4px; bottom: 4px; background: rgba(0,194,230,.10); border-left: 1px dashed rgba(0,194,230,.5); border-right: 1px dashed rgba(0,194,230,.5); }
+.track .from, .track .to { position: absolute; top: 8px; width: 14px; height: 14px; border-radius: 50%; transform: translateX(-50%); }
+.track .from { background: #39434e; border: 2px solid #6b7682; }
+.track .to { background: var(--accent); box-shadow: 0 0 14px var(--accent); transition: left 1.4s cubic-bezier(.2,.8,.2,1); }
+.track .link { position: absolute; top: 14px; height: 2px; background: linear-gradient(90deg, #6b7682, var(--accent)); transition: all 1.4s cubic-bezier(.2,.8,.2,1); }
+.gain { text-align: right; font-weight: 700; }
+.gain small { display: block; font-weight: 400; color: var(--dim); font-size: 11.5px; }
+.scale { display: grid; grid-template-columns: 180px 1fr 110px; gap: 20px; padding: 10px 22px 16px; font-size: 11.5px; color: var(--dim); }
+.scale .ticks { display: flex; justify-content: space-between; }
+.results-foot { padding: 14px 22px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); background: rgba(0,0,0,.2); }
+
+/* analyzer */
+.analyzer { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.drop { margin: 22px; border: 1.5px dashed var(--line-2); border-radius: 14px; padding: 34px; text-align: center; transition: border-color .2s, background .2s; cursor: pointer; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop h3 { margin: 0 0 6px; font-size: 19px; }
+.drop p { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; }
+.drop .cta { justify-content: center; }
+.az-body { display: none; padding: 0 22px 22px; }
+.az-body.show { display: block; }
+.az-title { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+.az-title h3 { margin: 0; font-size: 17px; font-weight: 600; word-break: break-all; }
+.wave { position: relative; border: 1px solid var(--line); border-radius: 12px; background: #090d12; overflow: hidden; }
+.wave canvas { display: block; width: 100%; height: 190px; }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; }
+.stat { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: rgba(255,255,255,.015); }
+.stat label { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+.stat b { font-size: 22px; font-weight: 700; }
+.stat b small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+.stat.hl { border-color: rgba(0,194,230,.45); background: var(--accent-soft); }
+.stat.hl b { color: var(--accent); }
+.controls { display: flex; gap: 26px; align-items: center; margin-top: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.controls input[type=range] { accent-color: var(--accent); width: 200px; vertical-align: middle; }
+.verdict { margin-top: 16px; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--line); font-size: 14.5px; background: rgba(0,0,0,.2); }
+.verdict b { color: var(--fg); }
+.busy { display: none; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 0 22px 22px; }
+.busy.show { display: flex; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* features */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.feature { border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; background: linear-gradient(180deg, rgba(255,255,255,.025), transparent); transition: border-color .25s, transform .25s; }
+.feature:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.feature .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 18px; }
+.feature .ic svg { width: 20px; height: 20px; }
+.feature h3 { margin: 0 0 8px; font-size: 17px; }
+.feature p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+/* gallery */
+.gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.gallery figure { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0b0f14; cursor: zoom-in; transition: border-color .25s, transform .25s; }
+.gallery figure:hover { border-color: rgba(0,194,230,.5); transform: translateY(-2px); }
+.gallery img { width: 100%; display: block; aspect-ratio: 16/10; object-fit: cover; object-position: top left; }
+.gallery figcaption { padding: 10px 14px; font-size: 13px; color: var(--muted); }
+.lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(3,5,8,.92); display: none; place-items: center; padding: 40px; cursor: zoom-out; backdrop-filter: blur(6px); }
+.lightbox.show { display: grid; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; border: 1px solid var(--line-2); }
+
+/* steps */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.step { padding: 28px 24px; border-right: 1px solid var(--line); }
+.step:last-child { border-right: 0; }
+.step .num { font: 800 34px/1 "Orbitron", sans-serif; color: transparent; -webkit-text-stroke: 1px rgba(0,194,230,.7); }
+.step h3 { margin: 16px 0 8px; font-size: 16.5px; }
+.step p { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* download */
+.download { text-align: center; border: 1px solid var(--line-2); border-radius: 24px; padding: 70px 30px; position: relative; overflow: hidden;
+  background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(0,194,230,.16), transparent 70%), var(--bg-2); }
+.download h2 { font-size: clamp(30px, 4.4vw, 50px); margin: 14px 0 14px; letter-spacing: -.015em; }
+.download p { color: var(--muted); max-width: 560px; margin: 0 auto 30px; }
+.sysreq { display: flex; gap: 22px; justify-content: center; margin-top: 26px; font-size: 13px; color: var(--dim); flex-wrap: wrap; }
+
+footer { padding: 46px 0 60px; color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); margin-top: 110px; }
+footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+footer a { color: var(--muted); }
+
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s ease, transform .8s ease; }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (max-width: 980px) {
+  .player, .concept { grid-template-columns: 1fr; }
+  .features { grid-template-columns: 1fr 1fr; }
+  .gallery { grid-template-columns: 1fr 1fr; }
+  .steps { grid-template-columns: 1fr 1fr; }
+  .step:nth-child(2) { border-right: 0; }
+  .step:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .stats { grid-template-columns: repeat(3, 1fr); }
+  nav .links { display: none; }
+  nav .btn { margin-left: auto; }
+}
+@media (max-width: 640px) {
+  .features, .gallery, .steps { grid-template-columns: 1fr; }
+  .step { border-right: 0; border-bottom: 1px solid var(--line); }
+  .row, .scale { grid-template-columns: 1fr; gap: 8px; }
+  .gain { text-align: left; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .hero { padding-top: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
 </style>
 </head>
 <body>
-<main>
-  <h1>Drop<span>Gain</span></h1>
-  <p class="tag">Loudness matching for the loudest part of the track, not the whole-file average.</p>
+<div class="bg-grid"></div>
 
-  <a class="btn" href="https://github.com/VanHieu0000/DropGain/releases/latest/download/DropGain-win64.zip">Download for Windows (64-bit)</a>
-  <a class="btn alt" href="https://github.com/VanHieu0000/DropGain">Source code</a>
-
-  <div class="card">
-    <h2>What it does</h2>
-    <ul>
-      <li>Scans your library and measures section LUFS, true peak and sample peak</li>
-      <li>Suggests gain for a target LUFS band under a true-peak ceiling</li>
-      <li>Applies clean gain, or a limiter when peaks need control</li>
-      <li>Writes <code>_DG</code> copies. Your original files are never modified</li>
-    </ul>
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="DropGain home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0f161e" stroke="rgba(255,255,255,.12)"/><path d="M6 22h4V12H6zm6 0h4V7h-4zm6 0h4V14h-4zm6 0h2V10h-2z" fill="#00c2e6"/></svg>
+      <span>Drop<b>Gain</b></span>
+    </a>
+    <div class="links">
+      <a href="#demo">Demo</a>
+      <a href="#how">How it works</a>
+      <a href="#try">Try it</a>
+      <a href="#features">Features</a>
+      <a href="https://github.com/VanHieu0000/DropGain">GitHub</a>
+    </div>
+    <a class="btn btn-primary btn-sm" href="#download">Download</a>
   </div>
+</nav>
 
-  <div class="card">
-    <h2>Getting started</h2>
-    <ol>
-      <li>Download and unzip <code>DropGain-win64.zip</code></li>
-      <li>Run <code>DropGain.exe</code> (Windows may show a SmartScreen warning because the build is unsigned)</li>
-      <li>Try it on a <strong>copy</strong> of your library first</li>
-    </ol>
+<header class="hero" id="top">
+  <div class="bg-glow"></div>
+  <div class="wrap">
+    <div class="pill"><span>Open source</span> Loudness prep built for DJ libraries</div>
+    <h1 class="display"><span class="grad">Match the drop,</span><br>not the average.</h1>
+    <p class="lead">DropGain finds the loudest section of every track, suggests the gain to hit your target, keeps true peaks under the ceiling, and writes safe <span class="mono">_DG</span> copies. Your originals are never touched.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#demo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        Watch it work
+      </a>
+      <a class="btn btn-ghost" href="#try">Analyze a track in your browser</a>
+    </div>
+    <div class="meta-row"><span><i>Windows</i> 64-bit</span><span><i>AGPL-3.0</i> license</span><span><i>Offline</i>, no account needed</span></div>
   </div>
+</header>
 
-  <footer>
-    DropGain is open-source software under the GNU AGPL-3.0, originally created by
-    <a href="https://github.com/mirbyte/DropGain">mirbyte</a>. Windows build bundles FFmpeg (GPL).
-  </footer>
-</main>
+<section class="player-section" id="demo">
+  <div class="wrap">
+    <div class="player reveal">
+      <div>
+        <div class="window">
+          <div class="window-bar">
+            <div class="dots"><i></i><i></i><i></i></div>
+            <span>DropGain v0.1.5: real session recording</span>
+            <span class="rec">5 tracks · 44 s</span>
+          </div>
+          <video id="vid" src="media/dropgain-demo.mp4" poster="media/poster.jpg" muted playsinline loop preload="metadata" aria-label="Screen recording of DropGain analyzing and processing five tracks"></video>
+          <div class="progress" id="prog"><i></i></div>
+        </div>
+        <p class="player-note">Recorded from the real app running on five demo tracks: no mock-ups, no edits to the results. The analysis step plays at 2× speed.</p>
+      </div>
+      <ol class="chapters" id="chapters">
+        <li data-t="0"><span class="t">0:00</span><strong><span class="n">01</span>Choose a folder</strong><p>Point DropGain at a library folder and an output folder for the processed copies.</p><i class="bar"></i></li>
+        <li data-t="2"><span class="t">0:02</span><strong><span class="n">02</span>Analyze + Create Copies</strong><p>Each track is scanned with a 20 s sliding window to find its loudest section, then rendered.</p><i class="bar"></i></li>
+        <li data-t="16.9"><span class="t">0:17</span><strong><span class="n">03</span>Review every decision</strong><p>Gain, current and projected LUFS, and true peak for each track. Click a row to see its waveform.</p><i class="bar"></i></li>
+        <li data-t="22.9"><span class="t">0:23</span><strong><span class="n">04</span>Read the log</strong><p>A full session summary: suggested gain range, warnings, and processing status.</p><i class="bar"></i></li>
+        <li data-t="25.6"><span class="t">0:26</span><strong><span class="n">05</span>Library Tuning</strong><p>Profile the whole library and get a suggested target band based on your own music.</p><i class="bar"></i></li>
+        <li data-t="40.6"><span class="t">0:41</span><strong><span class="n">06</span>Preferences</strong><p>Target band, true-peak ceiling, clean gain or limiter-assisted mode, bass treatment.</p><i class="bar"></i></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The idea</div>
+      <h2>Your crowd hears the drop. So that's what DropGain measures.</h2>
+      <p>Whole-file loudness gets skewed by long intros and breakdowns. Two tracks with the same average can hit the floor at very different levels. DropGain levels the part that matters.</p>
+    </div>
+    <div class="concept">
+      <div class="concept-canvas reveal">
+        <canvas id="concept" aria-label="Diagram: a track's loudness over time with its loudest 20-second section highlighted"></canvas>
+        <div class="legend">
+          <span><i style="background:#56616d"></i>Short-term loudness</span>
+          <span><i style="background:var(--warm)"></i>Whole-file average</span>
+          <span><i style="background:var(--accent)"></i>Loudest 20 s section</span>
+        </div>
+      </div>
+      <div class="compare reveal">
+        <div>
+          <h4>Whole-file normalization</h4>
+          <p>Averages the quiet intro with the drop. Tracks with long breakdowns get pushed too loud at the peak.</p>
+        </div>
+        <div class="good">
+          <h4>Section-based (DropGain)</h4>
+          <p>Finds the loudest 20-second window (5 s hop) and levels that, so every drop lands at the same energy.</p>
+        </div>
+        <div>
+          <h4>True-peak ceiling wins</h4>
+          <p>If reaching the target would clip, gain is capped at the ceiling, or a limiter handles only the peaks.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">From the recording</div>
+      <h2>Five tracks, from 11 dB apart to 0.6 dB apart.</h2>
+      <p>These are the real numbers from the session in the video. Loudest-section loudness before and after, in clean gain mode with a −1.0 dBTP ceiling.</p>
+    </div>
+    <div class="results reveal" id="results">
+      <div class="results-head">
+        <strong>Loudest-section LUFS: before → after</strong>
+        <span class="chip mono">Target −9.0 to −8.5 LUFS · Ceiling −1.0 dBTP · Clean gain</span>
+      </div>
+      <div id="rows"></div>
+      <div class="scale"><span></span><div class="ticks mono" id="ticks"></div><span></span></div>
+      <div class="results-foot">Spread before: <b class="mono">11.6 dB</b>. Spread after: <b class="mono">0.6 dB</b>. In clean gain mode the true-peak ceiling stops tracks short of the target band. Limiter-assisted mode (FabFilter Pro-L 2 or LoudMax) closes that last gap.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="try">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Try it now</div>
+      <h2>Find your track's loudest section, right in the browser.</h2>
+      <p>A lightweight version of DropGain's analysis (ITU-R BS.1770 K-weighting, gated loudness, 20 s / 5 s sliding window). Your file never leaves your computer.</p>
+    </div>
+    <div class="analyzer reveal">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an audio file to analyze">
+        <h3>Drop an audio file here</h3>
+        <p>WAV, MP3, AIFF, FLAC or anything else your browser can decode</p>
+        <div class="cta">
+          <button class="btn btn-primary btn-sm" id="pick" type="button">Choose a file</button>
+          <button class="btn btn-ghost btn-sm" id="sample" type="button">Use the demo track</button>
+        </div>
+        <input type="file" id="file" accept="audio/*,.aif,.aiff,.flac,.wav,.mp3" hidden>
+      </div>
+      <div class="busy" id="busy"><div class="spinner"></div><span id="busyText">Decoding audio…</span></div>
+      <div class="az-body" id="azBody">
+        <div class="az-title"><h3 id="azName"></h3><span class="muted mono" id="azMeta"></span></div>
+        <div class="wave"><canvas id="wave"></canvas></div>
+        <div class="stats">
+          <div class="stat"><label>Whole-file</label><b id="sInt">–</b></div>
+          <div class="stat hl"><label>Loudest section</label><b id="sSec">–</b></div>
+          <div class="stat"><label>Sample peak</label><b id="sPeak">–</b></div>
+          <div class="stat"><label>Section starts</label><b id="sAt">–</b></div>
+          <div class="stat hl"><label>Suggested gain</label><b id="sGain">–</b></div>
+        </div>
+        <div class="controls">
+          <label>Target <input type="range" id="tgt" min="-16" max="-6" step="0.5" value="-9"> <b class="mono" id="tgtV">−9.0</b> LUFS</label>
+          <label>Ceiling <input type="range" id="ceil" min="-3" max="0" step="0.1" value="-1"> <b class="mono" id="ceilV">−1.0</b> dB</label>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">What's inside</div>
+      <h2>A prep tool that shows its work.</h2>
+      <p>DropGain doesn't hide the level decision. You review it, then render.</p>
+    </div>
+    <div class="features">
+      <div class="feature reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg></div><h3>Section-based targeting</h3><p>Loudest sliding window per track. Section LUFS, programme LUFS, dBTP and sample peak in one table.</p></div>
+      <div class="feature reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18V6m16 12V6M4 12h16"/></svg></div><h3>Clean gain or limiter-assisted</h3><p>Linear gain when the ceiling allows. FabFilter Pro-L 2 or LoudMax, with a max-reduction cap, when peaks need control.</p></div>
+      <div class="feature reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c3 0 3-10 6-10s3 10 6 10 3-6 6-6"/></svg></div><h3>Bass treatment</h3><p>Level trim or a 30–100 Hz low-shelf cut for bass-heavy tracks, measured from the loudest window.</p></div>
+      <div class="feature reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>Safe _DG copies</h3><p>Write beside the sources or to a separate folder. Keep the format, force AIFF or MP3, and avoid double lossy encoding.</p></div>
+      <div class="feature reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg></div><h3>Library Tuning</h3><p>Profile the whole library, see the loudness distribution, and get a target band suggested from your own music.</p></div>
+      <div class="feature reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></div><h3>Verification &amp; reports</h3><p>Every render is re-measured. Normalization tags are stripped. Optional CSV report and session log.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Screens</div>
+      <h2>Every step of the session.</h2>
+      <p>Frames from the same recording. Click to enlarge.</p>
+    </div>
+    <div class="gallery">
+      <figure class="reveal"><img src="media/shot-analyzing.jpg" alt="DropGain analyzing the library, stage 1 of 2" loading="lazy"><figcaption>Analyzing the library</figcaption></figure>
+      <figure class="reveal"><img src="media/shot-results.jpg" alt="Results table with gain, LUFS and true peak per track, plus waveform" loading="lazy"><figcaption>Results and waveform</figcaption></figure>
+      <figure class="reveal"><img src="media/shot-library.jpg" alt="Library Tuning page with loudness distribution" loading="lazy"><figcaption>Library Tuning</figcaption></figure>
+      <figure class="reveal"><img src="media/shot-preferences.jpg" alt="Preferences page" loading="lazy"><figcaption>Preferences</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Workflow</div>
+      <h2>Four steps from messy to matched.</h2>
+    </div>
+    <div class="steps reveal">
+      <div class="step"><div class="num">01</div><h3>Pick a folder</h3><p>Subfolders are included. Try it on a copy of your library first.</p></div>
+      <div class="step"><div class="num">02</div><h3>Analyze</h3><p>Find the loudest section of each track and project the result before anything is written.</p></div>
+      <div class="step"><div class="num">03</div><h3>Review</h3><p>Check each gain and true-peak decision in the table and the waveform view.</p></div>
+      <div class="step"><div class="num">04</div><h3>Render</h3><p>Write _DG copies, then play them with your DJ app's auto gain turned off.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="download reveal">
+      <div class="eyebrow">Free download</div>
+      <h2 class="display">Get DropGain</h2>
+      <p>Unzip and run <span class="mono">DropGain.exe</span>. FFmpeg is bundled. The build is unsigned, so Windows SmartScreen may ask you to confirm: choose <b>More info → Run anyway</b>.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/VanHieu0000/DropGain/releases/latest/download/DropGain-win64.zip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+          Download for Windows
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/VanHieu0000/DropGain">View source on GitHub</a>
+      </div>
+      <div class="sysreq"><span>Windows 10/11 · 64-bit</span><span>~250 MB zip</span><span>Optional: FabFilter Pro-L 2 or LoudMax VST3</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>DropGain is free software under the <a href="https://github.com/VanHieu0000/DropGain/blob/main/LICENSE">GNU AGPL-3.0</a>, originally created by <a href="https://github.com/mirbyte/DropGain">mirbyte</a>.</div>
+    <div>Windows build bundles <a href="https://ffmpeg.org/">FFmpeg</a> (GPL, <a href="https://ffmpeg.org/download.html#get-sources">source code</a>). Orbitron font under the <a href="media/fonts/OFL.txt">SIL OFL</a>.</div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Enlarged screenshot"><img alt=""></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const fmt = (v, d = 1) => (v < 0 ? "−" : v > 0 ? "+" : "") + Math.abs(v).toFixed(d);
+  const fmtN = (v, d = 1) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+
+  /* ---------- reveal on scroll ---------- */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
+  $$(".reveal").forEach(el => io.observe(el));
+
+  /* ---------- video + chapters ---------- */
+  const vid = $("#vid"), chapters = $$("#chapters li"), prog = $("#prog");
+  const times = chapters.map(li => +li.dataset.t);
+  const vio = new IntersectionObserver(([e]) => { if (e.isIntersecting) vid.play().catch(() => {}); else vid.pause(); }, { threshold: .35 });
+  vio.observe(vid);
+  vid.addEventListener("loadedmetadata", () => {
+    times.slice(1).forEach(t => { const b = document.createElement("b"); b.style.left = (t / vid.duration * 100) + "%"; prog.appendChild(b); });
+  });
+  vid.addEventListener("timeupdate", () => {
+    const t = vid.currentTime, dur = vid.duration || 44;
+    prog.firstElementChild.style.width = (t / dur * 100) + "%";
+    let k = 0; times.forEach((s, i) => { if (t >= s) k = i; });
+    chapters.forEach((li, i) => {
+      li.classList.toggle("active", i === k);
+      const end = times[i + 1] ?? dur;
+      li.querySelector(".bar").style.width = i === k ? Math.min(100, (t - times[i]) / (end - times[i]) * 100) + "%" : "0";
+    });
+  });
+  chapters.forEach(li => li.addEventListener("click", () => { vid.currentTime = +li.dataset.t + .05; vid.play(); }));
+  prog.addEventListener("click", e => { const r = prog.getBoundingClientRect(); vid.currentTime = (e.clientX - r.left) / r.width * vid.duration; });
+  vid.addEventListener("click", () => vid.paused ? vid.play() : vid.pause());
+
+  /* ---------- concept diagram ---------- */
+  function drawConcept() {
+    const c = $("#concept"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+    const N = 160, pts = [];
+    for (let i = 0; i < N; i++) {
+      const x = i / (N - 1);
+      let v = .28 + .05 * Math.sin(i * .9);
+      if (x > .38 && x < .62) v = .86 + .04 * Math.sin(i * 1.7);
+      else if (x > .62 && x < .72) v = .42 + .04 * Math.sin(i);
+      else if (x > .72 && x < .86) v = .66 + .04 * Math.sin(i * 1.3);
+      if (x < .08 || x > .95) v *= .5;
+      pts.push(v);
+    }
+    const y = v => h - 18 - v * (h - 40);
+    // section highlight
+    const sx = .38 * w, ex = .62 * w;
+    const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, "rgba(0,194,230,.22)"); grd.addColorStop(1, "rgba(0,194,230,.02)");
+    g.fillStyle = grd; g.fillRect(sx, 8, ex - sx, h - 24);
+    g.strokeStyle = "rgba(0,194,230,.7)"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(sx, 8); g.lineTo(sx, h - 16); g.moveTo(ex, 8); g.lineTo(ex, h - 16); g.stroke(); g.setLineDash([]);
+    // bars
+    const bw = w / N;
+    pts.forEach((v, i) => { const x = i * bw, inSec = x >= sx && x <= ex; g.fillStyle = inSec ? "rgba(0,194,230,.85)" : "#3a444f"; const top = y(v); g.fillRect(x + .5, top, Math.max(1, bw - 1.5), h - 18 - top); });
+    // average line
+    const avg = pts.reduce((a, b) => a + b) / N, ay = y(avg);
+    g.strokeStyle = "#f0b35a"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, ay); g.lineTo(w, ay); g.stroke();
+    g.font = "600 12px Segoe UI, system-ui, sans-serif";
+    g.fillStyle = "#f0b35a"; g.fillText("average", 8, ay - 7);
+    g.fillStyle = "#00c2e6"; g.fillText("loudest 20 s → leveled", sx + 8, 24);
+    g.fillStyle = "#5b6773"; g.fillText("intro", 10, h - 2); g.fillText("drop", (sx + ex) / 2 - 12, h - 2); g.fillText("outro", w - 40, h - 2);
+  }
+  drawConcept(); addEventListener("resize", drawConcept);
+
+  /* ---------- real results ---------- */
+  const data = [
+    ["Afterglow.wav", -13.71, -13.77, -0.05],
+    ["Midnight Circuit.wav", -20.38, -14.45, 5.92],
+    ["Neon Horizon.wav", -13.16, -14.04, -0.87],
+    ["Pulse Theory.wav", -25.34, -14.16, 11.18],
+    ["Solar Drift.wav", -16.27, -13.91, 2.36],
+  ];
+  const lo = -27, hi = -7, pos = v => ((v - lo) / (hi - lo) * 100);
+  $("#rows").innerHTML = data.map(([n, a, b, gn]) => `
+    <div class="row">
+      <div class="name">${n.replace(".wav", "")}<small class="mono">${fmtN(a, 2)} → ${fmtN(b, 2)} LUFS</small></div>
+      <div class="track">
+        <div class="axis"></div>
+        <div class="band" style="left:${pos(-9)}%;width:${pos(-8.5) - pos(-9)}%"></div>
+        <div class="link" data-from="${pos(a)}" data-to="${pos(b)}" style="left:${pos(a)}%;width:0"></div>
+        <div class="from" style="left:${pos(a)}%"></div>
+        <div class="to" data-to="${pos(b)}" style="left:${pos(a)}%"></div>
+      </div>
+      <div class="gain mono" style="color:${gn > 0.5 ? "var(--accent)" : "var(--fg)"}">${fmt(gn, 2)} dB<small>applied gain</small></div>
+    </div>`).join("");
+  $("#ticks").innerHTML = [-27, -22, -17, -12, -7].map(t => `<span>${fmtN(t, 0)}</span>`).join("");
+  const rio = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    rio.disconnect();
+    setTimeout(() => {
+      $$("#rows .to").forEach(el => el.style.left = el.dataset.to + "%");
+      $$("#rows .link").forEach(el => { const f = +el.dataset.from, t = +el.dataset.to; el.style.left = Math.min(f, t) + "%"; el.style.width = Math.abs(t - f) + "%"; });
+    }, 350);
+  }, { threshold: .4 });
+  rio.observe($("#results"));
+
+  /* ---------- lightbox ---------- */
+  const lb = $("#lightbox");
+  $$(".gallery img").forEach(img => img.addEventListener("click", () => { lb.querySelector("img").src = img.src; lb.querySelector("img").alt = img.alt; lb.classList.add("show"); }));
+  lb.addEventListener("click", () => lb.classList.remove("show"));
+  addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("show"); });
+
+  /* ---------- in-browser analyzer (BS.1770) ---------- */
+  const drop = $("#drop"), fileIn = $("#file"), busy = $("#busy"), body = $("#azBody");
+  let result = null;
+
+  function biquad(x, b0, b1, b2, a0, a1, a2) {
+    b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+    const y = new Float32Array(x.length);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) {
+      const xi = x[i], yi = b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      y[i] = yi; x2 = x1; x1 = xi; y2 = y1; y1 = yi;
+    }
+    return y;
+  }
+  function kWeight(x, fs) {
+    // stage 1: high shelf (+4 dB, 1500 Hz); stage 2: high pass (38 Hz)
+    let w0 = 2 * Math.PI * 1500 / fs, A = Math.pow(10, 4 / 40), al = Math.sin(w0) / (2 * Math.SQRT1_2), c = Math.cos(w0), sA = Math.sqrt(A);
+    let y = biquad(x, A * ((A + 1) + (A - 1) * c + 2 * sA * al), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - 2 * sA * al),
+      (A + 1) - (A - 1) * c + 2 * sA * al, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - 2 * sA * al);
+    w0 = 2 * Math.PI * 38 / fs; al = Math.sin(w0) / (2 * .5); c = Math.cos(w0);
+    return biquad(y, (1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al);
+  }
+  const lufs = ms => -0.691 + 10 * Math.log10(ms);
+  function gated(blocks) {
+    const abs = blocks.filter(z => lufs(z) > -70);
+    if (!abs.length) return -Infinity;
+    const rel = lufs(abs.reduce((a, b) => a + b, 0) / abs.length) - 10;
+    const g = abs.filter(z => lufs(z) > rel);
+    return g.length ? lufs(g.reduce((a, b) => a + b, 0) / g.length) : -Infinity;
+  }
+  const tick = () => new Promise(r => setTimeout(r, 0));
+
+  async function analyze(buf, name) {
+    busy.classList.add("show"); body.classList.remove("show");
+    $("#busyText").textContent = "Decoding audio…"; await tick();
+    let audio;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx(); audio = await ctx.decodeAudioData(buf); ctx.close?.();
+    } catch (e) {
+      $("#busyText").textContent = "This browser could not decode that file. Try WAV or MP3.";
+      return;
+    }
+    $("#busyText").textContent = "Measuring loudness…"; await tick();
+    const fs = audio.sampleRate, ch = Math.min(audio.numberOfChannels, 2), n = audio.length;
+    const blockLen = Math.round(.4 * fs), hop = Math.round(.1 * fs);
+    const nBlocks = Math.max(0, Math.floor((n - blockLen) / hop) + 1);
+    const blocks = new Float64Array(nBlocks);
+    let peak = 0;
+    for (let k = 0; k < ch; k++) {
+      const raw = audio.getChannelData(k);
+      for (let i = 0; i < n; i++) { const a = Math.abs(raw[i]); if (a > peak) peak = a; }
+      const y = kWeight(raw, fs);
+      const sq = new Float64Array(n + 1);
+      for (let i = 0; i < n; i++) sq[i + 1] = sq[i] + y[i] * y[i];
+      for (let b = 0; b < nBlocks; b++) { const s = b * hop; blocks[b] += (sq[s + blockLen] - sq[s]) / blockLen; }
+      await tick();
+    }
+    const arr = Array.from(blocks);
+    const integrated = gated(arr);
+    // loudest 20 s window, 5 s hop
+    const winB = Math.round(20 / .1), hopB = Math.round(5 / .1);
+    let best = -Infinity, bestStart = 0;
+    if (nBlocks <= winB) { best = integrated; }
+    else for (let s = 0; s + winB <= nBlocks; s += hopB) {
+      const v = gated(arr.slice(s, s + winB)); if (v > best) { best = v; bestStart = s; }
+    }
+    const secStart = bestStart * .1, secEnd = Math.min(audio.duration, secStart + 20);
+    // waveform envelope + short-term loudness curve
+    const cols = 900, env = new Float32Array(cols), d0 = audio.getChannelData(0), d1 = ch > 1 ? audio.getChannelData(1) : d0;
+    const per = Math.floor(n / cols);
+    for (let c = 0; c < cols; c++) { let m = 0; for (let i = c * per, e = i + per; i < e; i += 4) { const a = Math.max(Math.abs(d0[i]), Math.abs(d1[i])); if (a > m) m = a; } env[c] = m; }
+    const st = []; for (let b = 0; b + 30 <= nBlocks; b += 5) { let s = 0; for (let j = b; j < b + 30; j++) s += arr[j]; st.push(lufs(s / 30)); }
+    result = { name, dur: audio.duration, fs, ch: audio.numberOfChannels, integrated, best, secStart, secEnd, peakDb: 20 * Math.log10(peak || 1e-9), env, st };
+    busy.classList.remove("show"); body.classList.add("show");
+    render();
+  }
+
+  function render() {
+    if (!result) return;
+    const r = result, tgt = +$("#tgt").value, ceil = +$("#ceil").value;
+    $("#tgtV").textContent = fmtN(tgt); $("#ceilV").textContent = fmtN(ceil);
+    $("#azName").textContent = r.name;
+    $("#azMeta").textContent = `${Math.floor(r.dur / 60)}:${String(Math.round(r.dur % 60)).padStart(2, "0")} · ${(r.fs / 1000).toFixed(1)} kHz · ${r.ch === 1 ? "mono" : "stereo"}`;
+    $("#sInt").innerHTML = `${fmtN(r.integrated)}<small>LUFS</small>`;
+    $("#sSec").innerHTML = `${fmtN(r.best)}<small>LUFS</small>`;
+    $("#sPeak").innerHTML = `${fmtN(r.peakDb)}<small>dBFS</small>`;
+    $("#sAt").innerHTML = `${Math.floor(r.secStart / 60)}:${String(Math.floor(r.secStart % 60)).padStart(2, "0")}<small>for 20 s</small>`;
+    const want = tgt - r.best, room = ceil - r.peakDb, gain = Math.min(want, room), capped = want > room + .01;
+    $("#sGain").innerHTML = `${fmt(gain, 2)}<small>dB</small>`;
+    const after = r.best + gain;
+    $("#verdict").innerHTML = capped
+      ? `To reach <b>${fmtN(tgt)} LUFS</b> this track needs <b>${fmt(want, 2)} dB</b>, but its peaks only leave <b>${fmt(room, 2)} dB</b> of headroom under the ${fmtN(ceil)} dB ceiling. Clean gain lands the drop at <b>${fmtN(after)} LUFS</b>. DropGain's limiter-assisted mode would recover the remaining <b>${(want - room).toFixed(2)} dB</b> by limiting only the peaks.`
+      : `Applying <b>${fmt(gain, 2)} dB</b> puts the loudest section at <b>${fmtN(after)} LUFS</b> with peaks at <b>${fmtN(r.peakDb + gain)} dBFS</b>, under the ceiling, so clean gain is enough here. The whole-file figure (${fmtN(r.integrated)} LUFS) would have suggested <b>${fmt(tgt - r.integrated, 2)} dB</b> instead.`;
+    drawWave();
+  }
+
+  function drawWave() {
+    const r = result, c = $("#wave"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const mid = h / 2, sx = r.secStart / r.dur * w, ex = r.secEnd / r.dur * w;
+    const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, "rgba(0,194,230,.20)"); grd.addColorStop(1, "rgba(0,194,230,.04)");
+    g.fillStyle = grd; g.fillRect(sx, 0, ex - sx, h);
+    const cols = r.env.length;
+    for (let i = 0; i < cols; i++) {
+      const x = i / cols * w, a = r.env[i] * (mid - 14), inSec = x >= sx && x <= ex;
+      g.fillStyle = inSec ? "rgba(0,194,230,.9)" : "rgba(120,135,150,.55)";
+      g.fillRect(x, mid - a, Math.max(1, w / cols), a * 2);
+    }
+    // short-term loudness curve
+    if (r.st.length > 1) {
+      const lo = -40, hi = -4, yv = v => h - 6 - Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * (h - 12);
+      g.strokeStyle = "rgba(240,179,90,.9)"; g.lineWidth = 1.5; g.beginPath();
+      r.st.forEach((v, i) => { const x = (i * .5 + 1.5) / r.dur * w; i ? g.lineTo(x, yv(v)) : g.moveTo(x, yv(v)); });
+      g.stroke();
+    }
+    g.strokeStyle = "rgba(0,194,230,.9)"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, h); g.moveTo(ex, 0); g.lineTo(ex, h); g.stroke(); g.setLineDash([]);
+    g.font = "600 11px Segoe UI, system-ui, sans-serif"; g.fillStyle = "#00c2e6";
+    const label = `loudest section ${fmtN(r.best)} LUFS`, lw = g.measureText(label).width;
+    g.fillText(label, Math.min(sx + 8, w - lw - 8), 16);
+    g.fillStyle = "rgba(240,179,90,.9)"; g.fillText("short-term loudness (3 s)", 8, h - 8);
+  }
+
+  const handleFile = f => { if (!f) return; f.arrayBuffer().then(b => analyze(b, f.name)); };
+  $("#pick").addEventListener("click", e => { e.stopPropagation(); fileIn.click(); });
+  drop.addEventListener("click", () => fileIn.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } });
+  fileIn.addEventListener("change", () => handleFile(fileIn.files[0]));
+  ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => handleFile(e.dataTransfer.files[0]));
+  $("#sample").addEventListener("click", async e => {
+    e.stopPropagation();
+    busy.classList.add("show"); $("#busyText").textContent = "Loading demo track…";
+    const res = await fetch("media/pulse-theory.mp3"); analyze(await res.arrayBuffer(), "Pulse Theory (demo track).mp3");
+  });
+  $("#tgt").addEventListener("input", render); $("#ceil").addEventListener("input", render);
+  addEventListener("resize", () => result && drawWave());
+})();
+</script>
 </body>
 </html>
