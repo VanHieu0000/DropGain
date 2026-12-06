@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DropGain – loudness prep for DJs</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --accent:#00b4d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+  main { max-width:760px; margin:0 auto; padding:64px 24px; }
+  h1 { font-size:3rem; margin:0; letter-spacing:.02em; }
+  h1 span { color:var(--accent); }
+  .tag { color:var(--muted); font-size:1.15rem; margin:8px 0 32px; }
+  .btn { display:inline-block; background:var(--accent); color:#00151a; font-weight:700; padding:14px 28px; border-radius:8px; text-decoration:none; margin:0 12px 12px 0; }
+  .btn.alt { background:transparent; color:var(--fg); border:1px solid #30363d; font-weight:600; }
+  .card { background:var(--card); border:1px solid #30363d; border-radius:10px; padding:20px 24px; margin-top:32px; }
+  .card h2 { margin-top:0; font-size:1.15rem; }
+  li { margin:6px 0; }
+  code { background:#0d1117; padding:2px 6px; border-radius:4px; }
+  footer { color:var(--muted); font-size:.9rem; margin-top:48px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Drop<span>Gain</span></h1>
+  <p class="tag">Loudness matching for the loudest part of the track, not the whole-file average.</p>
+
+  <a class="btn" href="https://github.com/VanHieu0000/DropGain/releases/latest/download/DropGain-win64.zip">Download for Windows (64-bit)</a>
+  <a class="btn alt" href="https://github.com/VanHieu0000/DropGain">Source code</a>
+
+  <div class="card">
+    <h2>What it does</h2>
+    <ul>
+      <li>Scans your library and measures section LUFS, true peak and sample peak</li>
+      <li>Suggests gain for a target LUFS band under a true-peak ceiling</li>
+      <li>Applies clean gain, or a limiter when peaks need control</li>
+      <li>Writes <code>_DG</code> copies. Your original files are never modified</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Getting started</h2>
+    <ol>
+      <li>Download and unzip <code>DropGain-win64.zip</code></li>
+      <li>Run <code>DropGain.exe</code> (Windows may show a SmartScreen warning because the build is unsigned)</li>
+      <li>Try it on a <strong>copy</strong> of your library first</li>
+    </ol>
+  </div>
+
+  <footer>
+    DropGain is open-source software under the GNU AGPL-3.0, originally created by
+    <a href="https://github.com/mirbyte/DropGain">mirbyte</a>. Windows build bundles FFmpeg (GPL).
+  </footer>
+</main>
+</body>
+</html>
