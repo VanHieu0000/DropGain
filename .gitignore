@@ -1,0 +1,76 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging / build
+build/
+dist/
+release/
+*.egg-info/
+*.egg
+pip-wheel-metadata/
+*.vst3
+
+# Bundled FFmpeg extract (keep DropGain's note only)
+third_party/ffmpeg/**
+!third_party/ffmpeg/README.DropGain.txt
+
+# Test / lint / type tools
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.pyre/
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*~
+tempCodeRunnerFile.py
+.cursorignore
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# DropGain runtime / user data
+dropgain_settings.json
+drop_lufs_settings.json
+*.csv
+*.log
+
+# Local assets / test material
+test tracks/
+tests/
+CRG/
+/assets/temp/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+.envrc
+# Added by code-review-graph
+.code-review-graph/
+.cursor/mcp.json
+.cursorrules
+.github/code-review-graph.instruction.md
+.mcp.json
+AGENTS.md
+DropGain.spec
